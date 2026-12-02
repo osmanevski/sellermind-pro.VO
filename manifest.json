@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SellerMind Pro",
   "version": "2.0",
-  "description": "OpenRouter destekli eBay müşteri hizmetleri ve ürün araştırma asistanı",
+  "description": "OpenRouter / Claude / Gemini / GPT / DeepSeek destekli eBay müşteri hizmetleri ve ürün araştırma asistanı",
   "permissions": [
     "storage",
     "activeTab",
@@ -21,7 +21,10 @@
     "*://*.amazon.de/*",
     "*://my.easync.io/*",
     "https://openrouter.ai/*",
-    "https://api.anthropic.com/*"
+    "https://api.anthropic.com/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.openai.com/*",
+    "https://api.deepseek.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -39,7 +42,7 @@
         "*://*.ebay.fr/*"
       ],
       "all_frames": true,
-      "js": ["content.js"],
+      "js": ["providers.js", "content.js"],
       "css": ["styles/content.css"]
     }
   ],

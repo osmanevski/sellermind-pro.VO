@@ -47,10 +47,7 @@ function injectWidget() {
     </div>
     <div id="sm-model-bar">
       <label for="sm-provider-select">API</label>
-      <select id="sm-provider-select" title="Kullanılacak API sağlayıcısı">
-        <option value="openrouter">OpenRouter</option>
-        <option value="anthropic">Claude API</option>
-      </select>
+      <select id="sm-provider-select" title="Kullanılacak API sağlayıcısı"></select>
       <select id="sm-model-select" title="Bu yanıt için kullanılacak yapay zeka modeli"></select>
     </div>
     <div id="sm-widget-actions">
@@ -84,50 +81,44 @@ function injectWidget() {
   bindEvents();
 }
 
-const PROVIDER_MODELS = {
-  openrouter: [
-    { value: "google/gemini-3.1-flash-lite", label: "Gemini 3.1 Flash Lite · Ekonomik" },
-    { value: "openai/gpt-5.4-mini", label: "GPT-5.4 Mini · Dengeli" },
-    { value: "anthropic/claude-haiku-4.5", label: "Claude Haiku 4.5 · Premium" }
-  ],
-  anthropic: [
-    { value: "claude-haiku-4-5", label: "Claude Haiku 4.5 · Ekonomik" },
-    { value: "claude-sonnet-5", label: "Claude Sonnet 5 · Dengeli" },
-    { value: "claude-opus-4-8", label: "Claude Opus 4.8 · Premium" }
-  ]
-};
-
 function initModelSelector() {
   const providerSelect = document.getElementById("sm-provider-select");
   const modelSelect = document.getElementById("sm-model-select");
+  const modelFields = Object.values(AI_PROVIDERS).map(p => p.modelField);
 
   const persistModel = (provider, value) => {
-    chrome.storage.local.set(provider === "anthropic" ? { anthropicModel: value } : { model: value });
+    chrome.storage.local.set({ [AI_PROVIDERS[provider].modelField]: value });
   };
 
   const populateModels = (provider, selectedModel) => {
     modelSelect.innerHTML = "";
-    PROVIDER_MODELS[provider].forEach(m => {
+    AI_PROVIDERS[provider].models.forEach(m => {
       const opt = document.createElement("option");
       opt.value = m.value;
       opt.textContent = m.label;
       modelSelect.appendChild(opt);
     });
-    const valid = PROVIDER_MODELS[provider].some(m => m.value === selectedModel);
-    modelSelect.value = valid ? selectedModel : PROVIDER_MODELS[provider][0].value;
+    modelSelect.value = resolveModel(provider, selectedModel);
   };
 
-  chrome.storage.local.get(["provider", "model", "anthropicModel"], data => {
-    const provider = data.provider === "anthropic" ? "anthropic" : "openrouter";
+  Object.entries(AI_PROVIDERS).forEach(([value, cfg]) => {
+    const opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = cfg.label;
+    providerSelect.appendChild(opt);
+  });
+
+  chrome.storage.local.get(["provider", ...modelFields], data => {
+    const provider = resolveProvider(data.provider);
     providerSelect.value = provider;
-    populateModels(provider, provider === "anthropic" ? data.anthropicModel : data.model);
+    populateModels(provider, data[AI_PROVIDERS[provider].modelField]);
   });
 
   providerSelect.addEventListener("change", () => {
     const provider = providerSelect.value;
     chrome.storage.local.set({ provider });
-    chrome.storage.local.get(["model", "anthropicModel"], data => {
-      populateModels(provider, provider === "anthropic" ? data.anthropicModel : data.model);
+    chrome.storage.local.get(modelFields, data => {
+      populateModels(provider, data[AI_PROVIDERS[provider].modelField]);
       persistModel(provider, modelSelect.value);
     });
   });

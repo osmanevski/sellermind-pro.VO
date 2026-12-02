@@ -13,9 +13,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Load settings
-  const fields = ["apiKey", "anthropicApiKey", "storeName", "repName", "shippingPolicy", "handlingPolicy", "returnPolicy", "discountLimit"];
-  
+  // Load settings — API anahtarı alanları providers.js kataloğundan gelir
+  const apiKeyFields = Object.values(AI_PROVIDERS).map(p => p.keyField);
+  const fields = [...apiKeyFields, "storeName", "repName", "shippingPolicy", "handlingPolicy", "returnPolicy", "discountLimit"];
+
   chrome.storage.local.get(fields, (data) => {
     fields.forEach(f => {
       const el = document.getElementById(f);
@@ -26,7 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Save settings
   document.getElementById("saveSettings").addEventListener("click", () => {
     const data = {};
-    ["apiKey", "anthropicApiKey", "storeName", "repName"].forEach(f => {
+    [...apiKeyFields, "storeName", "repName"].forEach(f => {
       const val = document.getElementById(f)?.value?.trim();
       if (val) data[f] = val;
     });

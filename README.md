@@ -28,7 +28,7 @@ SellerMindPro.VO, açık eBay konuşmasını okuyarak iki farklı şekilde yard�
 
 ## Öne çıkan özellikler
 
-- **Çift API sağlayıcısı:** OpenRouter veya doğrudan Anthropic Claude API.
+- **Beş API sağlayıcısı:** OpenRouter veya doğrudan Claude (Anthropic), Gemini (Google AI), GPT (OpenAI), DeepSeek API'leri.
 - **Anlık model seçimi:** Sağlayıcı ve model, eBay üzerindeki SellerMind panelinden değiştirilebilir.
 - **İki yanıt modu:** Satıcıyla sohbet eden `ASSISTANT` modu ve müşteriye mesaj hazırlayan `DRAFT` modu.
 - **Talimat odaklı çalışma:** Panel açıldığında otomatik yanıt üretmez; satıcının komutunu bekler.
@@ -92,7 +92,7 @@ Uzantı Chrome Web Store'da yayımlanmamıştır. **Paketlenmemiş uzantı** ola
 
 - Google Chrome veya Chromium tabanlı uyumlu bir tarayıcı
 - Git
-- OpenRouter ve/veya Anthropic API anahtarı
+- Kullanacağınız sağlayıcının API anahtarı (OpenRouter, Anthropic, Google AI, OpenAI veya DeepSeek)
 - Ürün araştırması için (opsiyonel) eBay no ↔ Amazon ASIN eşlemesi içeren bir CSV listesi
 
 ### 1. Depoyu klonlayın
@@ -128,7 +128,10 @@ Chrome araç çubuğundaki SellerMind simgesine tıklayın.
 ### Ayarlar
 
 - **OpenRouter API Anahtarı:** [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys)
-- **Claude API Anahtarı:** [console.anthropic.com](https://console.anthropic.com/)
+- **Claude (Anthropic) API Anahtarı:** [console.anthropic.com](https://console.anthropic.com/)
+- **Gemini (Google AI) API Anahtarı:** [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
+- **GPT (OpenAI) API Anahtarı:** [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
+- **DeepSeek API Anahtarı:** [platform.deepseek.com/api_keys](https://platform.deepseek.com/api_keys)
 - **Mağaza Adı:** Müşteri mesajının imzasında kullanılabilir.
 - **Temsilci Adı:** Yanıt kapanışında kullanılır.
 - **Ürün Listesi CSV'si:** Ürün araştırması için (opsiyonel) — **Ürün Araştırma (CSV)** bölümünden yüklenir.
@@ -186,12 +189,22 @@ Kısayolları `chrome://extensions/shortcuts` sayfasından değiştirebilirsiniz
 |---|---|---|
 | OpenRouter | Gemini 3.1 Flash Lite | Ekonomik ve yüksek hacimli kullanım |
 | OpenRouter | GPT-5.4 Mini | Dengeli kalite ve maliyet |
+| OpenRouter | DeepSeek V3 | Ekonomik alternatif |
 | OpenRouter | Claude Haiku 4.5 | Daha güçlü yazım seçeneği |
-| Claude API | Claude Haiku 4.5 | Ekonomik doğrudan Anthropic bağlantısı |
-| Claude API | Claude Sonnet 5 | Dengeli doğrudan Anthropic seçeneği |
-| Claude API | Claude Opus 4.8 | Premium doğrudan Anthropic seçeneği |
+| Claude | Claude Haiku 4.5 | Ekonomik doğrudan Anthropic bağlantısı |
+| Claude | Claude Sonnet 5 | Dengeli doğrudan Anthropic seçeneği |
+| Claude | Claude Opus 4.8 | Premium doğrudan Anthropic seçeneği |
+| Gemini | Gemini 3.1 Flash Lite | Ekonomik doğrudan Google AI bağlantısı |
+| Gemini | Gemini 3 Flash | Dengeli doğrudan Google AI seçeneği |
+| Gemini | Gemini 3 Pro | Premium doğrudan Google AI seçeneği |
+| GPT | GPT-5.4 Mini | Ekonomik doğrudan OpenAI bağlantısı |
+| GPT | GPT-5.4 | Premium doğrudan OpenAI seçeneği |
+| DeepSeek | DeepSeek V3 (`deepseek-chat`) | Ekonomik doğrudan DeepSeek bağlantısı |
+| DeepSeek | DeepSeek R1 (`deepseek-reasoner`) | Akıl yürütme gerektiren durumlar |
 
-Model listesi kodda `content.js` içindeki `PROVIDER_MODELS` yapısında tanımlıdır. Sağlayıcı veya model kullanılabilirliği değişirse bu kimliklerin güncellenmesi gerekebilir.
+Sağlayıcı ve model listesi tek bir yerde, `providers.js` içindeki `AI_PROVIDERS` yapısında tanımlıdır; hem service worker hem panel hem de popup bu dosyayı okur. Sağlayıcı veya model kullanılabilirliği değişirse yalnızca bu kimliklerin güncellenmesi yeterlidir.
+
+Not: GPT-5 ailesi `temperature` parametresini desteklemediği için OpenAI isteklerinde sıcaklık gönderilmez ve `max_completion_tokens` kullanılır.
 
 API kullanımı ücretlidir. Ücretlendirme, kota ve veri saklama kuralları seçtiğiniz sağlayıcıya aittir.
 
@@ -266,7 +279,7 @@ Popup içindeki **İstatistik** sekmesi şunları gösterir:
 
 ASSISTANT modunda satıcıya verilen açıklamalar müşteri taslağı sayılmaz.
 
-**Dışa Aktar** ayarları, politikaları, şablonları ve geçmiş verilerini JSON olarak kaydeder. OpenRouter ve Anthropic API anahtarları dışa aktarılmaz. İçe aktarma sırasında tarayıcıda bulunan mevcut API anahtarları korunur.
+**Dışa Aktar** ayarları, politikaları, şablonları ve geçmiş verilerini JSON olarak kaydeder. Hiçbir sağlayıcının API anahtarı dışa aktarılmaz. İçe aktarma sırasında tarayıcıda bulunan mevcut API anahtarları korunur.
 
 ## Güncelleme
 
@@ -328,7 +341,7 @@ Yerel değişiklikleri silmek geri alınamaz. Ne yaptığınızı bilmiyorsanız
 ### API anahtarı hatası
 
 - Panelde seçilen sağlayıcının anahtarını girdiğinizden emin olun.
-- OpenRouter anahtarı `sk-or-...`, Anthropic anahtarı `sk-ant-...` biçimindedir.
+- OpenRouter anahtarı `sk-or-...`, Anthropic `sk-ant-...`, Google AI `AIza...`, OpenAI `sk-proj-...`, DeepSeek `sk-...` biçimindedir.
 - Sağlayıcının bakiye, kota ve model erişimini kontrol edin.
 
 ### Ürün bulunamıyor
@@ -356,7 +369,7 @@ Yerel değişiklikleri silmek geri alınamaz. Ne yaptığınızı bilmiyorsanız
 - SellerMind müşteri mesajını otomatik göndermez; son kontrol ve gönderme sorumluluğu satıcıdadır.
 - API anahtarlarını kaynak koduna, README'ye, Git deposuna veya ekran görüntülerine eklemeyin.
 
-Kullanımdan önce OpenRouter, Anthropic, eBay ve Amazon'un geçerli kullanım ve gizlilik koşullarını inceleyin.
+Kullanımdan önce OpenRouter, Anthropic, Google AI, OpenAI, DeepSeek, eBay ve Amazon'un geçerli kullanım ve gizlilik koşullarını inceleyin.
 
 ## İzinler
 
@@ -370,7 +383,7 @@ Manifest aşağıdaki temel Chrome izinlerini kullanır:
 | `contextMenus` | Seçili eBay metni için SellerMind işlemi sunmak |
 | `notifications` | Uzantı bildirimleri için altyapı |
 
-Host izinleri eBay, Amazon, OpenRouter ve Anthropic API alan adlarıyla sınırlıdır; ayrıntılar `manifest.json` dosyasındadır.
+Host izinleri eBay, Amazon ve kullanılan yapay zeka API alan adlarıyla (OpenRouter, Anthropic, Google AI, OpenAI, DeepSeek) sınırlıdır; ayrıntılar `manifest.json` dosyasındadır.
 
 ## Teknik yapı
 
@@ -379,6 +392,7 @@ SellerMindPro.VO framework kullanmaz. Kod doğrudan Chrome tarafından yüklenen
 | Dosya | Görev |
 |---|---|
 | `manifest.json` | Manifest V3 tanımı, yetkiler, host izinleri ve kısayollar |
+| `providers.js` | Sağlayıcı ve model kataloğu (background, content ve popup tarafından paylaşılır) |
 | `background.js` | Service worker, API dağıtımı, geçmiş/istatistik ve ürün araştırma |
 | `content.js` | eBay widget'ı, konuşma çıkarma, yanıt modları ve kullanıcı akışları |
 | `styles/content.css` | Widget'ın açık/koyu tema ve bileşen stilleri |
@@ -391,6 +405,7 @@ SellerMindPro.VO framework kullanmaz. Kod doğrudan Chrome tarafından yüklenen
 JavaScript sözdizimini hızlıca kontrol etmek için:
 
 ```bash
+node --check providers.js
 node --check background.js
 node --check content.js
 node --check popup.js

@@ -1,0 +1,5 @@
+# macOS
+.DS_Store
+
+# Yerel çok ajanlı not dosyası; depoya girmez
+AI_HANDOFF.md

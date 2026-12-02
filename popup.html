@@ -138,7 +138,22 @@
         <input type="password" id="anthropicApiKey" placeholder="sk-ant-...">
         <div class="hint">console.anthropic.com → API Keys</div>
       </div>
-      <div class="hint">API sağlayıcısını (OpenRouter / Claude) ve modeli eBay mesaj panelinden seçebilirsiniz.</div>
+      <div class="field">
+        <label>🔑 Gemini (Google AI) API Anahtarı</label>
+        <input type="password" id="geminiApiKey" placeholder="AIza...">
+        <div class="hint">aistudio.google.com/apikey → Create API key</div>
+      </div>
+      <div class="field">
+        <label>🔑 GPT (OpenAI) API Anahtarı</label>
+        <input type="password" id="openaiApiKey" placeholder="sk-proj-...">
+        <div class="hint">platform.openai.com/api-keys → Create new secret key</div>
+      </div>
+      <div class="field">
+        <label>🔑 DeepSeek API Anahtarı</label>
+        <input type="password" id="deepseekApiKey" placeholder="sk-...">
+        <div class="hint">platform.deepseek.com/api_keys → Create API key</div>
+      </div>
+      <div class="hint">Sadece kullanacağınız sağlayıcının anahtarını girmeniz yeterli. API sağlayıcısını (OpenRouter / Claude / Gemini / GPT / DeepSeek) ve modeli eBay mesaj panelinden seçebilirsiniz.</div>
     </div>
 
     <div class="section">
@@ -245,6 +260,7 @@
     </div>
   </div>
 
+  <script src="providers.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -4,6 +4,8 @@
  * ZERO files loaded on non-eBay pages.
  */
 
+importScripts("providers.js");
+
 let researchFlow = null;
 let flowTimer = null;
 const FLOW_TIMEOUT = 30000;
@@ -226,40 +228,61 @@ function cleanupFlow() {
   if (researchFlow) { researchFlow.tabIds.forEach(safeCloseTab); researchFlow = null; }
 }
 
-// ===== AI Provider Dispatch (OpenRouter or Claude/Anthropic) =====
+// ===== AI Provider Dispatch (OpenRouter / Claude / Gemini / GPT / DeepSeek) =====
 async function handleClaudeRequest(req) {
   const s = await getSettings();
-  const provider = req.provider || s.provider || "openrouter";
-  if (provider === "anthropic") return handleAnthropicRequest(req, s);
-  return handleOpenRouterRequest(req, s);
+  const provider = resolveProvider(req.provider || s.provider);
+  const cfg = AI_PROVIDERS[provider];
+  const apiKey = s[cfg.keyField];
+  if (!apiKey) throw new Error(`${cfg.label} API anahtarı ayarlanmamış.`);
+  const model = resolveModel(provider, req.model || s[cfg.modelField]);
+
+  if (provider === "anthropic") return handleAnthropicRequest(req, apiKey, model);
+  if (provider === "gemini") return handleGeminiRequest(req, apiKey, model);
+  return handleOpenAICompatibleRequest(req, apiKey, model, provider);
 }
 
-// ===== OpenRouter API =====
-async function handleOpenRouterRequest(req, s) {
-  if (!s.apiKey) throw new Error("OpenRouter API anahtarı ayarlanmamış.");
-  const supportedModels = new Set([
-    "google/gemini-3.1-flash-lite",
-    "openai/gpt-5.4-mini",
-    "anthropic/claude-haiku-4.5"
-  ]);
-  const requestedModel = req.model || s.model;
-  const model = supportedModels.has(requestedModel) ? requestedModel : "google/gemini-3.1-flash-lite";
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+// ===== OpenAI uyumlu API'ler (OpenRouter / OpenAI / DeepSeek) =====
+const OPENAI_COMPATIBLE = {
+  openrouter: {
+    url: "https://openrouter.ai/api/v1/chat/completions",
+    tokenField: "max_tokens",
+    temperature: true,
+    headers: { "X-OpenRouter-Title": "SellerMind Pro" }
+  },
+  openai: {
+    // GPT-5 ailesi max_tokens'ı reddeder ve temperature'ı desteklemez.
+    url: "https://api.openai.com/v1/chat/completions",
+    tokenField: "max_completion_tokens",
+    temperature: false
+  },
+  deepseek: {
+    url: "https://api.deepseek.com/chat/completions",
+    tokenField: "max_tokens",
+    temperature: true
+  }
+};
+
+async function handleOpenAICompatibleRequest(req, apiKey, model, provider) {
+  const api = OPENAI_COMPATIBLE[provider];
+  const body = {
+    model,
+    messages: [
+      { role: "system", content: req.systemPrompt },
+      ...(req.messages || [])
+    ]
+  };
+  body[api.tokenField] = req.maxTokens || 600;
+  if (api.temperature) body.temperature = req.temperature || 0.3;
+
+  const res = await fetch(api.url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${s.apiKey}`,
-      "X-OpenRouter-Title": "SellerMind Pro"
+      "Authorization": `Bearer ${apiKey}`,
+      ...(api.headers || {})
     },
-    body: JSON.stringify({
-      model,
-      max_tokens: req.maxTokens || 600,
-      temperature: req.temperature || 0.3,
-      messages: [
-        { role: "system", content: req.systemPrompt },
-        ...(req.messages || [])
-      ]
-    })
+    body: JSON.stringify(body)
   });
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
@@ -271,17 +294,48 @@ async function handleOpenRouterRequest(req, s) {
   return text;
 }
 
-// ===== Claude (Anthropic) API =====
-async function handleAnthropicRequest(req, s) {
-  if (!s.anthropicApiKey) throw new Error("Claude API anahtarı ayarlanmamış.");
-  const supportedModels = new Set([
-    "claude-haiku-4-5",
-    "claude-sonnet-5",
-    "claude-opus-4-8"
-  ]);
-  const requestedModel = req.model || s.anthropicModel;
-  const model = supportedModels.has(requestedModel) ? requestedModel : "claude-haiku-4-5";
+// ===== Gemini API =====
+async function handleGeminiRequest(req, apiKey, model) {
+  // Gemini "assistant" yerine "model" rolü kullanır ve sistem promptunu ayrı alır.
+  const contents = (req.messages || []).map(m => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: m.content }]
+  }));
 
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: req.systemPrompt }] },
+        contents,
+        generationConfig: {
+          temperature: req.temperature || 0.3,
+          maxOutputTokens: req.maxTokens || 600
+        }
+      })
+    }
+  );
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    throw new Error(e?.error?.message || `API hatası: ${res.status}`);
+  }
+  const data = await res.json();
+  // Yanıt birden fazla parçaya bölünebilir; metin parçalarını birleştir.
+  const text = (data?.candidates?.[0]?.content?.parts || [])
+    .map(p => p.text)
+    .filter(Boolean)
+    .join("");
+  if (!text) throw new Error("Model boş yanıt döndürdü.");
+  return text;
+}
+
+// ===== Claude (Anthropic) API =====
+async function handleAnthropicRequest(req, apiKey, model) {
   const body = {
     model,
     max_tokens: req.maxTokens || 600,
@@ -295,7 +349,7 @@ async function handleAnthropicRequest(req, s) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-api-key": s.anthropicApiKey,
+      "x-api-key": apiKey,
       "anthropic-version": "2023-06-01",
       "anthropic-dangerous-direct-browser-access": "true"
     },
@@ -342,13 +396,21 @@ function getResponseStats() {
   });
 }
 
+// API anahtarları yedeğe hiç yazılmaz ve yedekten hiç okunmaz.
+const API_KEY_FIELDS = Object.values(AI_PROVIDERS).map(p => p.keyField);
+
 function exportAllSettings() {
-  return new Promise(r => chrome.storage.local.get(null, d => { delete d.apiKey; delete d.anthropicApiKey; r(d); }));
+  return new Promise(r => chrome.storage.local.get(null, d => {
+    API_KEY_FIELDS.forEach(f => delete d[f]);
+    r(d);
+  }));
 }
 
 function importAllSettings(data) {
-  return new Promise(r => chrome.storage.local.get(["apiKey", "anthropicApiKey"], c => {
-    chrome.storage.local.set({ ...data, apiKey: c.apiKey, anthropicApiKey: c.anthropicApiKey }, r);
+  const clean = { ...data };
+  API_KEY_FIELDS.forEach(f => delete clean[f]);
+  return new Promise(r => chrome.storage.local.get(API_KEY_FIELDS, current => {
+    chrome.storage.local.set({ ...clean, ...current }, r);
   }));
 }
 
