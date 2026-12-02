@@ -136,7 +136,7 @@ Chrome araç çubuğundaki SellerMind simgesine tıklayın.
 - **Temsilci Adı:** Yanıt kapanışında kullanılır.
 - **Ürün Listesi CSV'si:** Ürün araştırması için (opsiyonel) — **Ürün Araştırma (CSV)** bölümünden yüklenir.
 
-İki API anahtarını birden girmek zorunda değilsiniz. Kullanacağınız sağlayıcının anahtarı yeterlidir.
+Tüm API anahtarlarını girmek zorunda değilsiniz. Kullanacağınız sağlayıcının anahtarı yeterlidir.
 
 ### Politikalar
 
@@ -383,7 +383,7 @@ Manifest aşağıdaki temel Chrome izinlerini kullanır:
 | `contextMenus` | Seçili eBay metni için SellerMind işlemi sunmak |
 | `notifications` | Uzantı bildirimleri için altyapı |
 
-Host izinleri eBay, Amazon ve kullanılan yapay zeka API alan adlarıyla (OpenRouter, Anthropic, Google AI, OpenAI, DeepSeek) sınırlıdır; ayrıntılar `manifest.json` dosyasındadır.
+Host izinleri eBay, Amazon ve kullanılan yapay zeka API alan adlarıyla (OpenRouter, Anthropic, Google AI, OpenAI, DeepSeek) sınırlıdır; manifestte eski Easync eşleştirmesinden kalan `my.easync.io` izni de durmaktadır. Ayrıntılar `manifest.json` dosyasındadır.
 
 ## Teknik yapı
 
@@ -418,7 +418,7 @@ Manifest JSON doğrulaması:
 node -e "JSON.parse(require('fs').readFileSync('manifest.json', 'utf8')); console.log('manifest valid')"
 ```
 
-Bu kontroller Chrome üzerinde yapılması gereken canlı eBay/Easync testlerinin yerine geçmez.
+Bu kontroller Chrome üzerinde yapılması gereken canlı eBay/Amazon testlerinin yerine geçmez.
 
 ## Bilinen kısıtlar
 
